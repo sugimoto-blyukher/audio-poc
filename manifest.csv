@@ -1,0 +1,3 @@
+id,audio_path,reference
+utt_001,audio/sample1.wav,今日の天気は晴れ時々曇りです。
+utt_002,audio/sample2.wav,音声認識のベンチマークを実行しています。
