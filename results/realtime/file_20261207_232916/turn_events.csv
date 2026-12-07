@@ -1,0 +1,9 @@
+﻿utterance_id,model,speaker_id,cluster_key,start_s,end_s,text,last_surface,last_pos,last_conjugation,features,score,is_turn_candidate,next_speaker_id,next_speech_gap_ms,observed_transition,transition_within_window,analysis_ms,detection_latency_ms,is_valid
+utt_001,faster-whisper-small-int8,person2,,0.18,12.44,どうか私も私でもでお盆だからってわけじゃないけど 連休は基本そうだけどもう私もずっと家にこもっててうちに実家が都保健なのよ,よ,助詞-終助詞,*,FINAL_PARTICLE,0.2,False,person2,450.0,False,False,0.863,2666.3,True
+utt_002,faster-whisper-small-int8,person2,,12.89,14.91,なんでたらとこ3分ぐらいなのよ,よ,助詞-終助詞,*,FINAL_PARTICLE,0.2,False,person2,450.0,False,False,0.168,1568.9,True
+utt_003,faster-whisper-small-int8,person2,,15.36,22.93,うんだからあんま帰るとかいう意識がなくって はいはいはいだからもうなんかずーっと,ずーっと,副詞,*,UNKNOWN,0.0,False,person2,450.0,False,False,0.214,1896.3,True
+utt_004,faster-whisper-small-int8,person2,,23.38,26.13,youtube かネットフリ見てて,て,助詞-接続助詞,*,CONTINUATION,0.0,False,person1,450.0,True,True,0.109,1589.7,True
+utt_005,faster-whisper-small-int8,person1,,26.58,56.58,うん なんかこんないいんだろうか私配信のようなんだけどと思って過ごしてた でもなんだろうねやっぱ実家が近いとそうなのかななんかその親の実家がさ結構近くて うんなんかみんなその自分は遠いけど なんか他の家族がだいたいみんな同じ町に住んでるっていうかそんな感じだから たぶん実家もなんかそんなに自分が帰るときだけサッと帰りみたいになるけど,けど,助詞-接続助詞,*,"VERB_END,CONTINUATION",0.3,False,person2,0.0,True,True,0.773,5973.3,True
+utt_006,faster-whisper-small-int8,person2,,56.58,86.51,家族の場合は別にずっと普通の暮らしみたいな感じだから映像は帰って出かけたりとかでもあれか、まだあれだよね子供がいたらとか子供がいたらテーマパークに行くとか久しぶりに会ったじじばばと一緒にテーマパークに行こうみたいになるのかもね,ね,助詞-終助詞,*,FINAL_PARTICLE,0.2,False,person1,710.0,True,True,2.298,5402.4,True
+utt_007,faster-whisper-small-int8,person1,,87.22,101.53,そうだねなんかそういうのだろうそういうのもないから シンプルに実家に帰ってなんか家族とご飯食べているああ外になんか外食に行くとかしないのなんか共通の趣味とかないの家族で,で,助動詞,連用形-一般,CONTINUATION,0.0,False,person1,900.0,False,False,0.437,3038.3,True
+utt_008,faster-whisper-small-int8,person1,,102.43,120.0,ないかも なんかおのうのがおのうの違うのが好きみたいな感じだからそうだからそうだねなんか 何か食べに行くとかそのぐらいかな本当に家族で何かするわけでもないし 確かに確かにねもうなんか,なんか,助詞-副助詞,*,UNKNOWN,0.0,False,,,,,0.283,3054.8,True

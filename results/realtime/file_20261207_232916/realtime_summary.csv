@@ -1,0 +1,2 @@
+﻿model,backend,device,mode,vad_backend,num_speakers,num_utterances,valid_utterances,discarded_short_chunks,total_overflows,max_queue_depth,load_s,warmup_s,micro_cer,total_rtf,median_rtf,p95_rtf,median_e2e_latency_s,p95_e2e_latency_s,median_inference_s,p95_inference_s,median_queue_wait_s,peak_rss_mb
+faster-whisper-small-int8,faster-whisper,cpu,replay-offline,none,2,8,8,0,0,8,1.552,1.339,,0.1863,0.1772,0.6721,9.2481,20.6232,2.3268,4.9597,5.9249,637.9
