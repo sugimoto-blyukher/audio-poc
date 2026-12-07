@@ -1,0 +1,12 @@
+﻿model,feature,count,transition_count
+faster-whisper-small-int8,NOUN_END,0,0
+faster-whisper-small-int8,VERB_END,0,0
+faster-whisper-small-int8,ADJECTIVE_END,0,0
+faster-whisper-small-int8,AUXILIARY_END,1,1
+faster-whisper-small-int8,POLITE_END,0,0
+faster-whisper-small-int8,FINAL_PARTICLE,3,1
+faster-whisper-small-int8,QUESTION,0,0
+faster-whisper-small-int8,CONTINUATION,3,2
+faster-whisper-small-int8,BACKCHANNEL,0,0
+faster-whisper-small-int8,FILLER,0,0
+faster-whisper-small-int8,UNKNOWN,4,0

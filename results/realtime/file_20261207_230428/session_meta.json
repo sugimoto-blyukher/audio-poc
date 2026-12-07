@@ -1,0 +1,28 @@
+{
+  "created_at": "2026-12-07T23:04:59.282262",
+  "mode": "file",
+  "source_audio": "/home/sin/Documents/GitHub/audio-poc/audio/turn_taking/sample01.wav",
+  "diarize": true,
+  "speaker_threshold": 0.45,
+  "num_speakers": "2",
+  "models": [
+    "faster-whisper-small-int8"
+  ],
+  "vad_config": {
+    "backend": "silero",
+    "threshold": 0.5,
+    "webrtc_mode": 2,
+    "pre_roll_ms": 300,
+    "min_speech_ms": 150,
+    "hangover_ms": 600,
+    "min_utterance_ms": 400,
+    "max_utterance_s": 30.0,
+    "tail_keep_ms": 150
+  },
+  "turn_analysis": true,
+  "system": {
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "python": "3.13.13",
+    "cpu_count": 16
+  }
+}

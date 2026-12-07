@@ -1,0 +1,11 @@
+﻿utterance_id,model,speaker_id,cluster_key,start_s,end_s,text,last_surface,last_pos,last_conjugation,features,score,is_turn_candidate,next_speaker_id,next_speech_gap_ms,observed_transition,transition_within_window,analysis_ms,detection_latency_ms,is_valid
+utt_001,faster-whisper-small-int8,person2,,0.192,12.384,どうか私も私でもでお盆だからってわけじゃないけど 連休は基本そうだけどもう私もずっと家にこもっててうちに実家が徒歩県なのよ,よ,助詞-終助詞,*,FINAL_PARTICLE,0.2,False,person2,448.0,False,False,0.817,2534.6,True
+utt_002,faster-whisper-small-int8,person2,,12.832,14.88,なんでたらとこ3分ぐらいなのよ,よ,助詞-終助詞,*,FINAL_PARTICLE,0.2,False,person2,448.0,False,False,0.162,1616.1,True
+utt_003,faster-whisper-small-int8,person2,,15.328,22.88,うんだからあんま帰るとかいう意識がなくって はいはいはいだからもうなんかずーっと,ずーっと,副詞,*,UNKNOWN,0.0,False,person2,448.0,False,False,0.217,1977.8,True
+utt_004,faster-whisper-small-int8,person2,,23.328,26.08,youtubeかネットフリ見てて,て,助詞-接続助詞,*,CONTINUATION,0.0,False,person1,448.0,True,True,0.101,1611.4,True
+utt_005,faster-whisper-small-int8,person1,,26.528,52.768,うん なんかこんないいんだろうか私配信のようなんだけどと思って過ごしてたんだろうねやっぱ実家が近いとそうなのかななんかその 親の実家がさ結構近くてなんかみんなその自分は遠いけど なんか他の家族はだいたいみんな同じ町に住んでるっていうかそんな感じだから多分実家もなんかそんなに,に,助動詞,連用形-ニ,UNKNOWN,0.0,False,person1,448.0,False,False,0.626,3747.1,True
+utt_006,faster-whisper-small-int8,person1,,53.216,62.752,自分が帰るときだけサッと帰りみたいになるけどまあみっぽがないと私は別にそうそうそう別にずっと普通の暮らしみたいな感じだから,から,助詞-接続助詞,*,"AUXILIARY_END,CONTINUATION",0.3,False,person2,448.0,True,True,0.223,2449.2,True
+utt_007,faster-whisper-small-int8,person2,,63.2,77.248,あ、エイジュはさ、帰って、何、何、出かけたりとか、なんか、ほら、あ、でもあれか、まだ、あれだよね。子供がいたらとか、はいはいはい。 子供がいたらなんか、こう、なんだろう。,だろう,助動詞,意志推量形,UNKNOWN,0.0,False,person2,448.0,False,False,0.268,2881.6,True
+utt_008,faster-whisper-small-int8,person2,,77.696,86.464,テーマパークに行くとか確かにねあの久しぶりにあったジジバパと一緒に 行こうみたいになるのかもね,ね,助詞-終助詞,*,FINAL_PARTICLE,0.2,False,person1,800.0,True,True,0.209,2299.8,True
+utt_009,faster-whisper-small-int8,person1,,87.264,101.504,そうだね、なんかそういう、なんだろう、そういうのもないから、シンプルに実家に帰って、なんか家族とご飯食べてる。あー、え、外になんか外食に行くとかしないの。なんか共通の趣味とかないの?家族で。,で,助詞-格助詞,*,CONTINUATION,0.0,False,person1,928.0,False,False,0.326,2909.3,True
+utt_010,faster-whisper-small-int8,person1,,102.432,120.0,ないかも なんかおのうのがおのうの違うのが好きみたいな感じだからそうだからそうだねなんか 何か食べに行くとかそのぐらいかな本当に家族で何かするわけでもないし 確かに確かにねもうなんか,なんか,助詞-副助詞,*,UNKNOWN,0.0,False,,,,,0.234,3086.1,True

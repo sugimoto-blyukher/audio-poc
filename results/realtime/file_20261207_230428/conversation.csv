@@ -1,0 +1,11 @@
+﻿wall_time,id,start_s,end_s,duration_s,speaker,f0_hz,centroid_hz,text,model,e2e_latency_s,rtf,audio_path
+,utt_001,0.192,12.384,12.192,person2,210.4,1585.0,どうか私も私でもでお盆だからってわけじゃないけど 連休は基本そうだけどもう私もずっと家にこもっててうちに実家が徒歩県なのよ,faster-whisper-small-int8,2.1661,0.1774,results/realtime/file_20261207_230428/audio/utt_001.wav
+,utt_002,12.832,14.88,2.048,person2,257.0,1684.0,なんでたらとこ3分ぐらいなのよ,faster-whisper-small-int8,3.6945,0.7533,results/realtime/file_20261207_230428/audio/utt_002.wav
+,utt_003,15.328,22.88,7.552,person2,180.3,1306.0,うんだからあんま帰るとかいう意識がなくって はいはいはいだからもうなんかずーっと,faster-whisper-small-int8,5.3561,0.2243,results/realtime/file_20261207_230428/audio/utt_003.wav
+,utt_004,23.328,26.08,2.752,person2,195.3,1827.0,youtubeかネットフリ見てて,faster-whisper-small-int8,6.7954,0.5388,results/realtime/file_20261207_230428/audio/utt_004.wav
+,utt_005,26.528,52.768,26.24,person1,147.8,795.0,うん なんかこんないいんだろうか私配信のようなんだけどと思って過ごしてたんだろうねやっぱ実家が近いとそうなのかななんかその 親の実家がさ結構近くてなんかみんなその自分は遠いけど なんか他の家族はだいたいみんな同じ町に住んでるっていうかそんな感じだから多分実家もなんかそんなに,faster-whisper-small-int8,9.764,0.114,results/realtime/file_20261207_230428/audio/utt_005.wav
+,utt_006,53.216,62.752,9.536,person1,150.6,932.0,自分が帰るときだけサッと帰りみたいになるけどまあみっぽがないと私は別にそうそうそう別にずっと普通の暮らしみたいな感じだから,faster-whisper-small-int8,11.9162,0.2268,results/realtime/file_20261207_230428/audio/utt_006.wav
+,utt_007,63.2,77.248,14.048,person2,222.8,1664.0,あ、エイジュはさ、帰って、何、何、出かけたりとか、なんか、ほら、あ、でもあれか、まだ、あれだよね。子供がいたらとか、はいはいはい。 子供がいたらなんか、こう、なんだろう。,faster-whisper-small-int8,14.3967,0.1775,results/realtime/file_20261207_230428/audio/utt_007.wav
+,utt_008,77.696,86.464,8.768,person2,163.0,1353.0,テーマパークに行くとか確かにねあの久しぶりにあったジジバパと一緒に 行こうみたいになるのかもね,faster-whisper-small-int8,16.4097,0.2308,results/realtime/file_20261207_230428/audio/utt_008.wav
+,utt_009,87.264,101.504,14.24,person1,163.5,1192.0,そうだね、なんかそういう、なんだろう、そういうのもないから、シンプルに実家に帰って、なんか家族とご飯食べてる。あー、え、外になんか外食に行くとかしないの。なんか共通の趣味とかないの?家族で。,faster-whisper-small-int8,18.8729,0.1739,results/realtime/file_20261207_230428/audio/utt_009.wav
+,utt_010,102.432,120.0,17.568,person1,131.6,756.0,ないかも なんかおのうのがおのうの違うのが好きみたいな感じだからそうだからそうだねなんか 何か食べに行くとかそのぐらいかな本当に家族で何かするわけでもないし 確かに確かにねもうなんか,faster-whisper-small-int8,21.4182,0.1458,results/realtime/file_20261207_230428/audio/utt_010.wav

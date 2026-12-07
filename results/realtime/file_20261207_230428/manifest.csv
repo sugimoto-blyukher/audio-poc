@@ -1,0 +1,11 @@
+﻿id,audio_path,start_s,end_s,speaker,f0_hz,centroid_hz,reference
+utt_001,audio/utt_001.wav,0.192,12.384,person2,210.4,1585.0,
+utt_002,audio/utt_002.wav,12.832,14.88,person2,257.0,1684.0,
+utt_003,audio/utt_003.wav,15.328,22.88,person2,180.3,1306.0,
+utt_004,audio/utt_004.wav,23.328,26.08,person2,195.3,1827.0,
+utt_005,audio/utt_005.wav,26.528,52.768,person1,147.8,795.0,
+utt_006,audio/utt_006.wav,53.216,62.752,person1,150.6,932.0,
+utt_007,audio/utt_007.wav,63.2,77.248,person2,222.8,1664.0,
+utt_008,audio/utt_008.wav,77.696,86.464,person2,163.0,1353.0,
+utt_009,audio/utt_009.wav,87.264,101.504,person1,163.5,1192.0,
+utt_010,audio/utt_010.wav,102.432,120.0,person1,131.6,756.0,

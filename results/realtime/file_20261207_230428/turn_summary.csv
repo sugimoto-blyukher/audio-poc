@@ -1,0 +1,2 @@
+﻿model,total_utterances,valid_utterances,unknown_utterances,backchannel_utterances,filler_utterances,turn_candidates,turn_candidate_rate,observed_transitions,observed_transitions_excl_backchannel,candidate_transitions,candidate_transitions_excl_backchannel,comparable_candidates,candidate_transition_rate,candidate_transition_rate_excl_backchannel,candidates_per_minute,mean_analysis_ms,mean_detection_latency_ms,p95_detection_latency_ms,latency_type
+faster-whisper-small-int8,10,10,4,0,0,0,0.0,3,3,0,0,0,,,0.0,0.318,2511.3,3449.7,offline
