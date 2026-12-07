@@ -41,6 +41,17 @@ from diarizer import (
     load_speaker_profiles,
     save_speaker_profiles,
 )
+from turn_taking import (
+    TurnConfig,
+    TurnEventStreamWriter,
+    TurnMetricsTracker,
+    TurnTakingDetector,
+    Utterance,
+    format_live_turn_output,
+    load_turn_config,
+    print_turn_summary,
+    write_turn_outputs,
+)
 
 SAMPLE_RATE = 16000
 SAMPLE_WIDTH = 2  # int16 = 2 bytes
@@ -1026,6 +1037,61 @@ def parse_num_speakers(raw: str | None) -> int | None:
     return val
 
 
+def run_batch_turn_analysis(
+    all_details: list[dict[str, Any]],
+    out_dir: Path,
+    args: argparse.Namespace,
+    latency_type: str = "offline",
+) -> dict[str, Path]:
+    """file / replay モードで確定した ASR 結果に対してターンテイキング解析を実行・保存する"""
+    turn_cfg = load_turn_config(
+        path=args.turn_config,
+        threshold_override=args.turn_threshold,
+    )
+    detector = TurnTakingDetector(turn_cfg)
+    tracker = TurnMetricsTracker(
+        transition_window_ms=turn_cfg.detector.transition_window_ms,
+        latency_type=latency_type,
+    )
+
+    for d in all_details:
+        spk = str(d.get("speaker", "")).strip()
+        utt = Utterance(
+            utterance_id=str(d["id"]),
+            speaker_id=spk if spk else None,
+            cluster_key=None,
+            start_s=float(d["start_s"]),
+            end_s=float(d["end_s"]),
+            text=str(d["hypothesis_raw"]),
+            model_name=str(d["model"]),
+            is_valid=bool(d["is_valid"]),
+        )
+        res = detector.detect(utt)
+        if latency_type == "realtime":
+            res.detection_latency_ms = (
+                float(d.get("e2e_latency_s", 0.0)) * 1000.0
+                + res.analysis.analysis_ms
+            )
+        else:
+            res.detection_latency_ms = (
+                float(d.get("diarize_ms", 0.0))
+                + float(d.get("inference_s", 0.0)) * 1000.0
+                + res.analysis.analysis_ms
+            )
+        tracker.add(res)
+
+    results, summaries, feature_rows = tracker.finalize()
+    written = write_turn_outputs(
+        out_dir=out_dir,
+        results=results,
+        summaries=summaries,
+        feature_rows=feature_rows,
+        config=turn_cfg,
+    )
+    print_turn_summary(summaries, feature_rows)
+    return written
+
+
 def run_live_mode(args: argparse.Namespace, cfg: dict[str, Any], vad_cfg: VadConfig) -> None:
     import sounddevice as sd
 
@@ -1069,10 +1135,36 @@ def run_live_mode(args: argparse.Namespace, cfg: dict[str, Any], vad_cfg: VadCon
     worker = AsrWorkerClient(cfg)
     worker.start()
 
+    turn_cfg: TurnConfig | None = None
+    turn_detector: TurnTakingDetector | None = None
+    turn_tracker: TurnMetricsTracker | None = None
+    turn_stream_writer: TurnEventStreamWriter | None = None
+    if args.turn_analysis:
+        print("[TurnTaking] SudachiPy 形態素解析器を初期化中...")
+        turn_cfg = load_turn_config(
+            path=args.turn_config,
+            threshold_override=args.turn_threshold,
+        )
+        turn_detector = TurnTakingDetector(turn_cfg)
+        turn_tracker = TurnMetricsTracker(
+            transition_window_ms=turn_cfg.detector.transition_window_ms,
+            latency_type="realtime",
+        )
+        turn_stream_writer = TurnEventStreamWriter(
+            session_dir, enabled=turn_cfg.output.jsonl
+        )
+        print(
+            f"[TurnTaking] 準備完了 (threshold={turn_cfg.detector.threshold:.2f}, "
+            f"window={turn_cfg.detector.transition_window_ms}ms, "
+            f"split_mode={turn_cfg.linguistics.split_mode})"
+        )
+
     manifest_rows: dict[int, dict[str, Any]] = {}
     details_by_seq: dict[int, dict[str, Any]] = {}
     seq_to_cluster: dict[int, str] = {}
     seq_to_wall_time: dict[int, str] = {}
+    seq_to_speech_end_t: dict[int, float] = {}
+    seq_to_utt_id: dict[int, str] = {}
     discarded_seqs: set[int] = set()
     seq_counter = 0
     total_overflows = 0
@@ -1089,6 +1181,8 @@ def run_live_mode(args: argparse.Namespace, cfg: dict[str, Any], vad_cfg: VadCon
         seq_counter += 1
         seq = seq_counter
         seq_to_wall_time[seq] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        seq_to_speech_end_t[seq] = segment.speech_end_t
+        seq_to_utt_id[seq] = utt_id
 
         speaker = ""
         speaker_sim: float | str = ""
@@ -1111,6 +1205,8 @@ def run_live_mode(args: argparse.Namespace, cfg: dict[str, Any], vad_cfg: VadCon
                 for s, d in details_by_seq.items():
                     if s in seq_to_cluster:
                         d["speaker"] = cmap.get(seq_to_cluster[s], d["speaker"])
+                if turn_tracker is not None:
+                    turn_tracker.update_speaker_labels(cmap)
                 conv_logger.apply_label_map(seq_to_cluster, cmap)
                 sys.stdout.write("\r" + " " * 110 + "\r")
                 print(
@@ -1184,6 +1280,43 @@ def run_live_mode(args: argparse.Namespace, cfg: dict[str, Any], vad_cfg: VadCon
             if clear_line:
                 sys.stdout.write("\r" + " " * 110 + "\r")
             print(format_result_line(len(details_by_seq), detail))
+            if (
+                turn_detector is not None
+                and turn_tracker is not None
+                and turn_cfg is not None
+            ):
+                spk_raw = str(detail.get("speaker", "")).strip()
+                utt = Utterance(
+                    utterance_id=str(detail["id"]),
+                    speaker_id=spk_raw if spk_raw else None,
+                    cluster_key=seq_to_cluster.get(seq),
+                    start_s=float(detail["start_s"]),
+                    end_s=float(detail["end_s"]),
+                    text=str(detail["hypothesis_raw"]),
+                    model_name=str(detail["model"]),
+                    is_valid=bool(detail["is_valid"]),
+                )
+                turn_res = turn_detector.detect(utt)
+                done_t = time.perf_counter()
+                if seq in seq_to_speech_end_t:
+                    turn_res.detection_latency_ms = max(
+                        0.0, (done_t - seq_to_speech_end_t[seq]) * 1000.0
+                    )
+                else:
+                    turn_res.detection_latency_ms = (
+                        float(detail.get("e2e_latency_s", 0.0)) * 1000.0
+                        + turn_res.analysis.analysis_ms
+                    )
+                if turn_tracker.add(turn_res):
+                    if turn_stream_writer is not None:
+                        turn_stream_writer.append(turn_res)
+                    if turn_cfg.output.verbose:
+                        print(
+                            format_live_turn_output(
+                                turn_res,
+                                turn_tracker.candidate_count(utt.model_name),
+                            )
+                        )
 
     diar_label = (
         f"ON (prefix={args.speaker_prefix}, order={args.label_order}, "
@@ -1263,6 +1396,13 @@ def run_live_mode(args: argparse.Namespace, cfg: dict[str, Any], vad_cfg: VadCon
                             discarded_seqs.add(last_submitted_seq)
                             manifest_rows.pop(last_submitted_seq, None)
                             details_by_seq.pop(last_submitted_seq, None)
+                            if (
+                                turn_tracker is not None
+                                and last_submitted_seq in seq_to_utt_id
+                            ):
+                                turn_tracker.remove(
+                                    cfg["name"], seq_to_utt_id[last_submitted_seq]
+                                )
                             conv_logger.remove(last_submitted_seq)
                             prompt_idx -= 1
                             last_submitted_seq = None
@@ -1391,6 +1531,13 @@ def run_live_mode(args: argparse.Namespace, cfg: dict[str, Any], vad_cfg: VadCon
                                 discarded_seqs.add(prev_seq)
                                 manifest_rows.pop(prev_seq, None)
                                 details_by_seq.pop(prev_seq, None)
+                                if (
+                                    turn_tracker is not None
+                                    and prev_seq in seq_to_utt_id
+                                ):
+                                    turn_tracker.remove(
+                                        cfg["name"], seq_to_utt_id[prev_seq]
+                                    )
                                 conv_logger.remove(prev_seq)
                                 prompt_idx -= 1
                                 sys.stdout.write("\r" + " " * 110 + "\r")
@@ -1485,6 +1632,8 @@ def run_live_mode(args: argparse.Namespace, cfg: dict[str, Any], vad_cfg: VadCon
         for s, detail in details_by_seq.items():
             if s in seq_to_cluster:
                 detail["speaker"] = final_map.get(seq_to_cluster[s], detail["speaker"])
+        if turn_tracker is not None:
+            turn_tracker.update_speaker_labels(final_map)
         conv_logger.apply_label_map(seq_to_cluster, final_map)
         save_speaker_profiles(
             session_dir / "speaker_profiles.json", speaker_tracker.profiles
@@ -1538,8 +1687,21 @@ def run_live_mode(args: argparse.Namespace, cfg: dict[str, Any], vad_cfg: VadCon
             },
             "total_overflows": total_overflows,
             "discarded_short_chunks": discarded_short_chunks,
+            "turn_analysis": args.turn_analysis,
         },
     )
+
+    turn_written: dict[str, Path] = {}
+    if turn_tracker is not None and turn_cfg is not None:
+        turn_results, turn_summaries, turn_feature_rows = turn_tracker.finalize()
+        turn_written = write_turn_outputs(
+            out_dir=session_dir,
+            results=turn_results,
+            summaries=turn_summaries,
+            feature_rows=turn_feature_rows,
+            config=turn_cfg,
+        )
+        print_turn_summary(turn_summaries, turn_feature_rows)
 
     print_summary_table([summary])
     if speaker_tracker is not None and speaker_tracker.profiles:
@@ -1548,6 +1710,10 @@ def run_live_mode(args: argparse.Namespace, cfg: dict[str, Any], vad_cfg: VadCon
     print(f"  会話ログ (TXT)  : {conv_logger.txt_path}")
     print(f"  会話ログ (JSONL): {conv_logger.jsonl_path}")
     print(f"  会話ログ (CSV)  : {conv_logger.csv_path}")
+    if turn_written:
+        print(f"  ターン解析レポート: {turn_written.get('report_md', session_dir / 'turn_report.md')}")
+        print(f"  ターンイベントCSV : {turn_written.get('events_csv', session_dir / 'turn_events.csv')}")
+        print(f"  ターンサマリーCSV : {turn_written.get('summary_csv', session_dir / 'turn_summary.csv')}")
     print(
         f"全モデルで話者付き再現比較するコマンド:\n"
         f"  uv run python realtime_benchmark.py --mode replay --session {session_dir} --models all"
@@ -1751,6 +1917,7 @@ def run_file_mode(args: argparse.Namespace, vad_cfg: VadConfig) -> None:
             "num_speakers": args.num_speakers,
             "models": [c["name"] for c in model_cfgs],
             "vad_config": vad_cfg.__dict__,
+            "turn_analysis": args.turn_analysis,
             "system": {
                 "platform": platform.platform(),
                 "python": platform.python_version(),
@@ -1758,6 +1925,15 @@ def run_file_mode(args: argparse.Namespace, vad_cfg: VadConfig) -> None:
             },
         },
     )
+
+    turn_written: dict[str, Path] = {}
+    if args.turn_analysis:
+        turn_written = run_batch_turn_analysis(
+            all_details=all_details,
+            out_dir=out_dir,
+            args=args,
+            latency_type="offline",
+        )
 
     print_summary_table(all_summaries)
     print(
@@ -1767,6 +1943,12 @@ def run_file_mode(args: argparse.Namespace, vad_cfg: VadConfig) -> None:
         f"  サマリーCSV  : {out_dir / 'realtime_summary.csv'}\n"
         f"  書き起こし   : {', '.join(str(p) for p in transcripts)}"
     )
+    if turn_written:
+        print(
+            f"  ターン解析   : {turn_written.get('report_md', out_dir / 'turn_report.md')}\n"
+            f"  ターン詳細   : {turn_written.get('events_csv', out_dir / 'turn_events.csv')}\n"
+            f"  ターン集計   : {turn_written.get('summary_csv', out_dir / 'turn_summary.csv')}"
+        )
 
 
 # ==========================================
@@ -2086,6 +2268,7 @@ def run_replay_mode(args: argparse.Namespace, vad_cfg: VadConfig) -> None:
             "num_speakers": args.num_speakers,
             "models": [c["name"] for c in model_cfgs],
             "vad_config": vad_cfg.__dict__,
+            "turn_analysis": args.turn_analysis,
             "system": {
                 "platform": platform.platform(),
                 "python": platform.python_version(),
@@ -2093,6 +2276,15 @@ def run_replay_mode(args: argparse.Namespace, vad_cfg: VadConfig) -> None:
             },
         },
     )
+
+    turn_written: dict[str, Path] = {}
+    if args.turn_analysis:
+        turn_written = run_batch_turn_analysis(
+            all_details=all_details,
+            out_dir=out_dir,
+            args=args,
+            latency_type="realtime" if args.replay_speed == "realtime" else "offline",
+        )
 
     print_summary_table(all_summaries)
     print(
@@ -2102,6 +2294,12 @@ def run_replay_mode(args: argparse.Namespace, vad_cfg: VadConfig) -> None:
         f"  サマリーCSV  : {out_dir / 'realtime_summary.csv'}\n"
         f"  書き起こし   : {', '.join(str(p) for p in transcripts)}"
     )
+    if turn_written:
+        print(
+            f"  ターン解析   : {turn_written.get('report_md', out_dir / 'turn_report.md')}\n"
+            f"  ターン詳細   : {turn_written.get('events_csv', out_dir / 'turn_events.csv')}\n"
+            f"  ターン集計   : {turn_written.get('summary_csv', out_dir / 'turn_summary.csv')}"
+        )
 
 
 # ==========================================
@@ -2284,6 +2482,25 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=None,
         help="file / replay 結果の出力先ディレクトリ",
+    )
+
+    # ターンテイキング解析パラメータ
+    parser.add_argument(
+        "--turn-analysis",
+        action="store_true",
+        help="形態素解析に基づくターンテイキング検知・計測機能を有効にする",
+    )
+    parser.add_argument(
+        "--turn-config",
+        type=Path,
+        default=None,
+        help="ターンテイキング判定設定TOMLファイルのパス（既定: turn_config.toml）",
+    )
+    parser.add_argument(
+        "--turn-threshold",
+        type=float,
+        default=None,
+        help="ターン終了候補の判定閾値を上書き指定する（0.0〜1.0）",
     )
     return parser.parse_args()
 

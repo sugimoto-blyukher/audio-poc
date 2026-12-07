@@ -12,6 +12,9 @@ Hugging Face トークンやシステム版 `ffmpeg` なしで、ローカル CP
 | `asr_core.py` | ASR ランナー共通基盤（`faster-whisper` / `openai-whisper` / `transformers`）、CER・メモリ計測 |
 | `diarizer.py` | WeSpeaker ONNX（話者埋め込み）＋基本周波数 F0（YIN）・スペクトル重心による話者識別 |
 | `main.py` | WebRTC VAD と Silero VAD のリアルタイム推論比較スクリプト |
+| `turn_taking/` | SudachiPy 形態素解析に基づくターンテイキング検知・分類・集計・レポート出力パッケージ |
+| `turn_config.toml` | ターンテイキング判定の閾値・重み・ウィンドウ・出力設定ファイル |
+| `tests/` | 形態素解析・特徴分類・スコアリング・集計・CLI 回帰の `pytest` テスト群 |
 | `prompts.csv` | プロンプト読み上げモード用の日本語サンプル台本 |
 | `manifest.csv` | `benchmark.py` / `replay` モード用のサンプルマニフェスト |
 
@@ -164,6 +167,58 @@ uv run python main.py
 
 ---
 
+## 5. ターンテイキング検知・計測（`--turn-analysis`）
+
+SudachiPy（`SudachiDict-core`）を用いた日本語形態素解析により、発話末尾の言語的特徴（体言止め・動詞/形容詞/助動詞の終止形・丁寧表現・終助詞・疑問表現・継続表現・相づち・フィラー）を抽出し、ターン終了候補と話者交替を定量計測できます。`--turn-analysis` を指定しない場合は従来通り動作します。
+
+### 会話ファイル（MP3 / WAV / M4A）からの解析
+
+```bash
+uv run python realtime_benchmark.py \
+  --mode file \
+  --audio audio/conversation_sample.wav \
+  --models faster-whisper-small-int8 \
+  --num-speakers 2 \
+  --turn-analysis
+```
+
+### リアルタイム音声入力での解析
+
+```bash
+uv run python realtime_benchmark.py \
+  --mode free \
+  --model faster-whisper-small-int8 \
+  --num-speakers 2 \
+  --turn-analysis
+
+# 60秒間の実験
+uv run python realtime_benchmark.py \
+  --mode free \
+  --duration 60 \
+  --num-speakers 2 \
+  --turn-analysis
+```
+
+### 設定変更とテスト実行
+
+判定閾値や特徴ごとの重みは `turn_config.toml` で変更できます。CLI から一時的に上書きすることも可能です。
+
+```bash
+# カスタム設定ファイル・閾値上書きを指定
+uv run python realtime_benchmark.py \
+  --mode file \
+  --audio audio/conversation_sample.wav \
+  --models faster-whisper-small-int8 \
+  --turn-analysis \
+  --turn-config turn_config.toml \
+  --turn-threshold 0.70
+
+# テスト実行
+uv run pytest -v
+```
+
+---
+
 ## 出力ファイル一覧（`results/realtime/<session_id>/`）
 
 | ファイル | 内容 |
@@ -176,6 +231,11 @@ uv run python main.py
 | `manifest.csv` / `audio/*.wav` | 発話単位に分割された音声とマニフェスト（`benchmark.py` / `replay` で再利用可） |
 | `speaker_profiles.json` | 検出された各 `personK` の話者埋め込み・F0・スペクトル重心プロファイル |
 | `session_meta.json` | 実行時のモデル・VAD・話者分離設定と環境メタデータ |
+| `turn_events.jsonl` / `turn_events.csv` | `--turn-analysis` 時：発話ごとの形態素末尾特徴・スコア・候補判定・話者交替・遅延ログ |
+| `turn_summary.csv` | `--turn-analysis` 時：モデルごとの候補数・候補率・話者交替数（相づち含む/除外）・遅延集計 |
+| `turn_feature_summary.csv` | `--turn-analysis` 時：特徴別の検出回数およびウィンドウ内話者交替数 |
+| `turn_report.md` | `--turn-analysis` 時：ターンテイキング解析サマリーの Markdown レポート |
+| `turn_config_used.toml` | `--turn-analysis` 時：実行に適用された設定ファイルのスナップショット |
 
 ---
 
@@ -191,3 +251,6 @@ uv run python main.py
 | `--vad` | `silero` | `silero`（高精度 ONNX）または `webrtc`（超軽量） |
 | `--vad-threshold` | `0.5` | 声を拾いにくいなら下げる（例: `0.35`）、雑音で誤反応するなら上げる（例: `0.65`） |
 | `--hangover-ms` | `600` | 発話終端の無音待ち時間。短くすると低遅延、長くすると文中で途切れにくい |
+| `--turn-analysis` | 無効 | ターンテイキング検知・計測機能を有効化 |
+| `--turn-config` | `turn_config.toml` | ターンテイキング判定設定 TOML ファイルのパス |
+| `--turn-threshold` | 設定ファイル値 (`0.60`) | ターン終了候補判定スコアの閾値上書き（`0.0`〜`1.0`） |

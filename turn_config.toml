@@ -1,0 +1,26 @@
+[detector]
+threshold = 0.60
+transition_window_ms = 2000
+exclude_fillers = true
+exclude_backchannels = true
+
+[weights]
+noun_end = 0.60
+verb_end = 0.70
+adjective_end = 0.70
+auxiliary_end = 0.70
+polite_end = 0.80
+final_particle = 0.20
+question = 0.30
+continuation = -0.40
+backchannel = -0.50
+filler = -0.60
+
+[linguistics]
+split_mode = "C"
+
+[output]
+jsonl = true
+csv = true
+summary = true
+verbose = true

@@ -15,7 +15,18 @@ dependencies = [
     "silero-vad[onnx-cpu]>=6.3",
     "sounddevice>=0.5.6",
     "soundfile>=0.14.0",
+    "sudachidict-core>=20261015",
+    "sudachipy>=0.7.0",
     "torch>=2.15.0",
     "transformers>=5.26.0",
     "webrtcvad-wheels>=2.0.14.post1",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
