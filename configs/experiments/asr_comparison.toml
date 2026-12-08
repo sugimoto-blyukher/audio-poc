@@ -1,0 +1,25 @@
+[experiment]
+name = "asr_comparison"
+type = "asr_comparison"
+repetitions = 3
+warmup_runs = 1
+seed = 42
+
+[dataset]
+manifest = "../../datasets/manifests/conversations.csv"
+
+[segmentation]
+vad = "silero"
+threshold = 0.5
+hangover_ms = 300
+reuse_segments = true
+
+[diarization]
+enabled = true
+
+[matrix]
+models = [
+    "faster-small-int8", "faster-medium-int8",
+    "faster-small-fp32", "faster-medium-fp32",
+    "whisper-small-fp32", "whisper-medium-fp32",
+]

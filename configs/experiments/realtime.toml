@@ -1,0 +1,14 @@
+[experiment]
+name = "realtime_replay"
+type = "realtime"
+repetitions = 1
+
+[dataset]
+manifest = "../../datasets/manifests/conversations.csv"
+
+[diarization]
+enabled = true
+
+[matrix]
+models = ["faster-small-int8"]
+conditions = [{vad = "silero", hangover_ms = 600}]

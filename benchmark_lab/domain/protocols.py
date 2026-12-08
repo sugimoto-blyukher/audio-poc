@@ -1,0 +1,26 @@
+from typing import Protocol
+
+from .models import AudioSegment, LinguisticResult, SpeakerAssignment, TranscriptionResult
+
+
+class ASREngine(Protocol):
+    def load(self) -> None: ...
+    def warmup(self) -> None: ...
+    def transcribe(self, segment: AudioSegment) -> TranscriptionResult: ...
+    def close(self) -> None: ...
+
+
+class VADEngine(Protocol):
+    frame_samples: int
+
+    def reset(self) -> None: ...
+    def process(self, pcm_bytes: bytes) -> tuple[bool, float, float]: ...
+
+
+class DiarizationEngine(Protocol):
+    def assign(self, segment: AudioSegment) -> SpeakerAssignment: ...
+
+
+class LinguisticAnalyzer(Protocol):
+    def analyze(self, transcription: TranscriptionResult, segment: AudioSegment,
+                speaker: str | None) -> tuple[LinguisticResult, object]: ...

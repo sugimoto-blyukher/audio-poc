@@ -11,3 +11,4 @@ wheels/
 
 result/*
 audio/turn_taking/
+results/benchmark_lab/

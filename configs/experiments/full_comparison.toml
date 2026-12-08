@@ -1,0 +1,16 @@
+[experiment]
+name = "full_comparison"
+type = "full_comparison"
+
+[dataset]
+manifest = "../../datasets/manifests/conversations.csv"
+
+[diarization]
+enabled = true
+
+[matrix]
+models = ["faster-small-int8"]
+conditions = [
+    {vad = "silero", hangover_ms = 300},
+    {vad = "webrtc", webrtc_mode = 2, hangover_ms = 600},
+]

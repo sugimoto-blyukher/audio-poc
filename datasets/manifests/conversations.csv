@@ -1,0 +1,2 @@
+sample_id,audio_path,language,num_speakers,scenario,reference_path
+conversation_sample,../../audio/conversation_sample.wav,ja,2,conversation,

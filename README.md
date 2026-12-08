@@ -254,3 +254,38 @@ uv run pytest -v
 | `--turn-analysis` | 無効 | ターンテイキング検知・計測機能を有効化 |
 | `--turn-config` | `turn_config.toml` | ターンテイキング判定設定 TOML ファイルのパス |
 | `--turn-threshold` | 設定ファイル値 (`0.60`) | ターン終了候補判定スコアの閾値上書き（`0.0`〜`1.0`） |
+
+## 統合ベンチマーク
+
+Python 3.13 と uv を使い、リポジトリのルートで実行します。設定例と評価指標の定義は [docs/benchmark.md](docs/benchmark.md) にあります。
+
+```bash
+uv sync
+uv run python -m benchmark_lab plan --config configs/experiments/full_comparison.toml
+uv run python -m benchmark_lab run --config configs/experiments/asr_comparison.toml
+uv run python -m benchmark_lab run --config configs/experiments/vad_comparison.toml
+uv run python -m benchmark_lab run --config configs/experiments/realtime.toml
+```
+
+ASR 比較は6構成に同じ発話区間と話者割り当てを渡します。実用性能を見るときは faster-whisper INT8 と OpenAI Whisper FP32 を、推論エンジンの差を見るときは両者の FP32 を選択します。初回の動作確認では設定の `repetitions` を `1` にしてください。既定値は3です。初回にはモデルを取得します。
+
+データセット CSV は `sample_id,audio_path,language,num_speakers,scenario,reference_path` を使います。`sample_id` と `audio_path` が必須です。WAV、MP3、M4A を読み込みます。相対パスは設定ファイルやマニフェストのディレクトリから解決し、そこに存在しない場合は作業ディレクトリから解決します。`reference_path` には同じ `sample_id` と、`start_s`、`end_s`、任意の `text`、`speaker_id`、`features`、`turn_candidate` を含む `segments` 配列を持つ JSON を指定します。同梱サンプルの精度指標は N/A になります。DER は重複区間を除外し、除外した時間を保存します。
+
+結果は `results/benchmark_lab/<run_id>/` に保存します。リアルタイム再現では音声フレームを実時間で投入し、発話終了から結果確定までの時間を記録します。マイク音声は WAV に録音し、マニフェストに登録すると同じ方法で再生できます。
+
+```bash
+uv run python -m benchmark_lab record --seconds 30 --output audio/local_session.wav
+uv run python -m benchmark_lab list
+uv run python -m benchmark_lab show --run-id RUN_ID
+uv run python -m benchmark_lab cancel --run-id RUN_ID
+uv run python -m benchmark_lab run --resume --run-id RUN_ID
+uv run python -m benchmark_lab import-legacy --path results/realtime/file_20261207_230428
+```
+
+再開時は元の設定ファイル、マニフェスト、音声、正解データのハッシュを照合し、完了済みのケースを再利用します。結果保存先を変える場合は、サブコマンドの前に `--results PATH` を指定します。
+
+```bash
+uv run --group dashboard streamlit run dashboard/app.py --server.address 127.0.0.1 --server.port 8501
+```
+
+Experiment Manager で計画を確認してから「実験を開始」を押すと、CLI が別プロセスで実行されます。Turn-taking 画面は保存済みの言語特徴から閾値と重みを再評価し、別の JSON として保存できます。環境変数 `BENCHMARK_LAB_RESULTS` でダッシュボードの結果読み込み先を指定できます。

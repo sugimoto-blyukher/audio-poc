@@ -157,6 +157,10 @@ class FasterWhisperRunner(ASRRunner):
         self.language = cfg.get("language", "ja")
         self.beam_size = cfg.get("beam_size", 5)
         self.vad_filter = cfg.get("vad_filter", False)
+        self.decode_options = {
+            key: cfg[key] for key in ("task", "temperature", "condition_on_previous_text")
+            if key in cfg
+        }
         self.model = WhisperModel(
             cfg["model_id"],
             device=cfg.get("device", "cpu"),
@@ -170,6 +174,7 @@ class FasterWhisperRunner(ASRRunner):
             language=self.language,
             beam_size=self.beam_size,
             vad_filter=self.vad_filter,
+            **self.decode_options,
         )
         # ジェネレータを展開し切るまでが推論時間
         return "".join(seg.text for seg in segments).strip()
@@ -195,6 +200,18 @@ class OpenAIWhisperRunner(ASRRunner):
         self.device = cfg.get("device", "cpu")
         self.language = cfg.get("language", "ja")
         self.beam_size = cfg.get("beam_size", 5)
+        if "cpu_threads" in cfg:
+            import torch
+
+            torch.set_num_threads(cfg["cpu_threads"])
+        if cfg.get("vad_filter"):
+            raise ValueError("OpenAI Whisper does not support vad_filter")
+        self.fp16 = cfg.get("compute_type", "float16" if self.device.startswith("cuda")
+                            else "float32") == "float16"
+        self.decode_options = {
+            key: cfg[key] for key in ("task", "temperature", "condition_on_previous_text")
+            if key in cfg
+        }
         self.model = whisper.load_model(cfg["model_id"], device=self.device)
 
     def transcribe_array(self, audio: np.ndarray) -> str:
@@ -202,7 +219,8 @@ class OpenAIWhisperRunner(ASRRunner):
             audio,
             language=self.language,
             beam_size=self.beam_size,
-            fp16=self.device.startswith("cuda"),
+            fp16=self.fp16,
+            **self.decode_options,
         )
         return str(result["text"]).strip()
 

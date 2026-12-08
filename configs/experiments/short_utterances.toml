@@ -1,0 +1,13 @@
+[experiment]
+name = "short_utterances"
+type = "vad_comparison"
+
+[dataset]
+manifest = "../../datasets/manifests/conversations.csv"
+
+[matrix]
+conditions = [
+    {vad = "silero", min_utterance_ms = 150},
+    {vad = "silero", min_utterance_ms = 250},
+    {vad = "silero", min_utterance_ms = 400},
+]

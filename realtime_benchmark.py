@@ -133,6 +133,7 @@ class VadConfig:
     min_utterance_ms: int = 400
     max_utterance_s: float = 30.0
     tail_keep_ms: int = 150
+    strict_segmentation: bool = False
 
 
 @dataclass
@@ -155,6 +156,7 @@ class SpeechSegment:
     vad_frames: int
     start_offset_s: float = 0.0
     end_offset_s: float = 0.0
+    end_reason: str = "silence"
 
 
 class VadSegmenter:
@@ -225,7 +227,7 @@ class VadSegmenter:
         rms = float(np.sqrt(np.mean(samples * samples))) / 32768.0
         return min(1.0, rms * 8.0)
 
-    def _commit(self, commit_t: float) -> SpeechSegment | None:
+    def _commit(self, commit_t: float, reason: str = "silence") -> SpeechSegment | None:
         trim_count = max(0, self._trailing_silence_frames - self._tail_keep_frames)
         frames = (
             self._utterance_frames[:-trim_count]
@@ -265,6 +267,7 @@ class VadSegmenter:
             vad_frames=vad_frames,
             start_offset_s=start_offset_s,
             end_offset_s=end_offset_s,
+            end_reason=reason,
         )
 
     def feed_frame(
@@ -306,6 +309,8 @@ class VadSegmenter:
                     self._pre_roll.clear()
             else:
                 if self._candidate_frames:
+                    if self.cfg.strict_segmentation:
+                        self.discarded_short_count += 1
                     for f in self._candidate_frames:
                         self._pre_roll.append(f)
                     self._candidate_frames.clear()
@@ -328,7 +333,7 @@ class VadSegmenter:
                 self._trailing_silence_frames = 1
 
             if len(self._utterance_frames) >= self._max_utterance_frames:
-                segment = self._commit(frame_end_t)
+                segment = self._commit(frame_end_t, "max_duration")
 
         elif self.state == "TRAILING_SILENCE":
             self._utterance_frames.append(pcm_bytes)
@@ -347,7 +352,15 @@ class VadSegmenter:
                     self._trailing_silence_frames >= self._hangover_frames
                     or len(self._utterance_frames) >= self._max_utterance_frames
                 ):
-                    segment = self._commit(frame_end_t)
+                    reason = ("silence" if self._trailing_silence_frames >= self._hangover_frames
+                              else "max_duration")
+                    segment = self._commit(frame_end_t, reason)
+
+        if self.cfg.strict_segmentation and segment is None:
+            if self.state == "TRAILING_SILENCE" and self._trailing_silence_frames >= self._hangover_frames:
+                segment = self._commit(frame_end_t, "silence")
+            elif self.state != "IDLE" and len(self._utterance_frames) >= self._max_utterance_frames:
+                segment = self._commit(frame_end_t, "max_duration")
 
         status = VadFrameStatus(
             state=self.state,
@@ -358,9 +371,12 @@ class VadSegmenter:
         )
         return status, segment
 
-    def flush(self, now_t: float) -> SpeechSegment | None:
+    def flush(self, now_t: float, reason: str = "end_of_file") -> SpeechSegment | None:
         if self.state in ("SPEAKING", "TRAILING_SILENCE"):
-            return self._commit(now_t)
+            return self._commit(now_t, reason)
+        if self.cfg.strict_segmentation and self._candidate_frames:
+            self.discarded_short_count += 1
+            self._candidate_frames.clear()
         return None
 
 

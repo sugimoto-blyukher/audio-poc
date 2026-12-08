@@ -208,18 +208,22 @@ class SpeakerEmbedder:
         repo_id: str = DEFAULT_SPEAKER_REPO,
         filename: str = DEFAULT_SPEAKER_FILENAME,
         num_threads: int = 2,
+        model_path: str | None = None,
     ) -> None:
         import onnxruntime as ort
-        from huggingface_hub import hf_hub_download
 
         self.repo_id = repo_id
         self.filename = filename
-        try:
-            model_path = hf_hub_download(
-                repo_id=repo_id, filename=filename, local_files_only=True
-            )
-        except Exception:
-            model_path = hf_hub_download(repo_id=repo_id, filename=filename)
+        if model_path is None:
+            from huggingface_hub import hf_hub_download
+
+            try:
+                model_path = hf_hub_download(
+                    repo_id=repo_id, filename=filename, local_files_only=True
+                )
+            except Exception:
+                model_path = hf_hub_download(repo_id=repo_id, filename=filename)
+        self.model_path = str(model_path)
 
         sess_opts = ort.SessionOptions()
         sess_opts.intra_op_num_threads = num_threads

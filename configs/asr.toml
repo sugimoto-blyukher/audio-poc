@@ -1,0 +1,9 @@
+[asr.common]
+device = "cpu"
+language = "ja"
+task = "transcribe"
+beam_size = 5
+cpu_threads = 4
+temperature = 0.0
+condition_on_previous_text = false
+vad_filter = false
